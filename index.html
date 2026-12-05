@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ONDA ANDAR — stream archive</title>
+<style>
+  :root{
+    --bg:#08080c; --panel:#101018; --panel2:#15151f; --line:#23232f;
+    --text:#e9e9f2; --dim:#8b8ba3; --dimmer:#5c5c72;
+    --acc:#ff4d6d; --acc2:#8b5cf6; --good:#3ddc97;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 12% -10%, rgba(255,77,109,.13), transparent 60%),
+      radial-gradient(900px 500px at 88% -10%, rgba(139,92,246,.13), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font:14px/1.5 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:26px 20px 130px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+  .brand h1{margin:0;font-size:30px;letter-spacing:.14em;font-weight:800}
+  .brand h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand p{margin:6px 0 0;color:var(--dim);font-size:12.5px;letter-spacing:.08em;text-transform:uppercase}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 13px;min-width:92px}
+  .stat b{display:block;font-size:16px;font-weight:700}
+  .stat i{font-style:normal;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .btn{
+    border:1px solid var(--line);background:var(--panel);color:var(--text);
+    border-radius:10px;padding:9px 15px;font:inherit;font-weight:600;cursor:pointer;
+    transition:.15s border-color,.15s background,.15s transform;
+  }
+  .btn:hover{border-color:#3a3a4d;background:var(--panel2)}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:linear-gradient(135deg,var(--acc),#d92f52);border-color:transparent;color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .search{
+    flex:1;min-width:200px;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:10px 13px;color:var(--text);font:inherit;outline:none;
+  }
+  .search:focus{border-color:#3a3a4d}
+  .search::placeholder{color:var(--dimmer)}
+  .list{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .row{
+    display:grid;grid-template-columns:46px 1fr 150px 74px 34px;align-items:center;gap:12px;
+    padding:11px 16px;border-bottom:1px solid rgba(255,255,255,.045);cursor:pointer;
+    transition:.12s background;
+  }
+  .row:last-child{border-bottom:0}
+  .row:hover{background:rgba(255,255,255,.03)}
+  .row.playing{background:linear-gradient(90deg,rgba(255,77,109,.14),rgba(139,92,246,.06))}
+  .num{color:var(--dimmer);font-variant-numeric:tabular-nums;font-size:12.5px;text-align:right}
+  .row.playing .num{color:var(--acc)}
+  .tt{min-width:0}
+  .tt b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tt small{display:block;color:var(--dimmer);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .genre{color:var(--dim);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dur{color:var(--dim);font-size:12.5px;font-variant-numeric:tabular-nums;text-align:right}
+  .play{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);
+        display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:10px}
+  .row:hover .play,.row.playing .play{border-color:var(--acc);color:#fff;background:var(--acc)}
+  .empty{padding:40px;text-align:center;color:var(--dimmer)}
+  .player{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:rgba(10,10,16,.92);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+  }
+  .player-in{max-width:1060px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:14px}
+  .np{min-width:0;flex:1}
+  .np b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+  .np small{display:block;color:var(--dimmer);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctrl{display:flex;align-items:center;gap:6px}
+  .cbtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--panel);
+        color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px}
+  .cbtn:hover{border-color:#3a3a4d}
+  .cbtn.main{width:42px;height:42px;background:linear-gradient(135deg,var(--acc),#d92f52);border:0;color:#fff}
+  .ico{width:14px;height:14px;fill:currentColor;display:block}
+  .cbtn.main .ico{width:16px;height:16px}
+  .play .ico{width:11px;height:11px}
+  .btn .ico{display:inline-block;vertical-align:-2px;width:12px;height:12px;margin-right:6px}
+  .bar{flex:2;display:flex;align-items:center;gap:10px;min-width:140px}
+  .time{color:var(--dimmer);font-size:11px;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
+  .track{position:relative;height:5px;flex:1;background:#262633;border-radius:99px;cursor:pointer;overflow:hidden}
+  .track .fill{position:absolute;inset:0 auto 0 0;width:0%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+  .vol{display:flex;align-items:center;gap:8px;width:130px}
+  .vol input{width:100%;accent-color:var(--acc)}
+  @media(max-width:760px){
+    .row{grid-template-columns:36px 1fr 58px 30px;gap:9px;padding:10px 12px}
+    .genre{display:none}
+    .vol{display:none}
+    .brand h1{font-size:24px}
+    .player-in{padding:10px 12px;gap:10px}
+    .np{display:none}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M7 6h2v12H7zM18 6v12l-9-6z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M15 6h2v12h-2zM6 6l9 6-9 6z"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></symbol>
+</svg>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1><span>ONDA ANDAR</span></h1>
+      <p>stream archive · soundcloud.com/onda_andar</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="stCount">0</b><i>tracks</i></div>
+      <div class="stat"><b id="stTime">0:00</b><i>runtime</i></div>
+      <div class="stat"><b id="stSize">0 MB</b><i>archive</i></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn primary" id="playAll"><svg class="ico"><use href="#i-play"/></svg>Play all</button>
+    <button class="btn" id="shuffle">Shuffle</button>
+    <input class="search" id="search" placeholder="Search tracks, genres…" autocomplete="off">
+  </div>
+
+  <div class="list" id="list"></div>
+</div>
+
+<div class="player">
+  <div class="player-in">
+    <div class="np"><b id="npTitle">Nothing playing</b><small id="npSub">pick a track</small></div>
+    <div class="ctrl">
+      <button class="cbtn" id="prev" title="Previous"><svg class="ico"><use href="#i-prev"/></svg></button>
+      <button class="cbtn main" id="toggle" title="Play / pause"><svg class="ico"><use href="#i-play"/></svg></button>
+      <button class="cbtn" id="next" title="Next"><svg class="ico"><use href="#i-next"/></svg></button>
+    </div>
+    <div class="bar">
+      <span class="time" id="cur">0:00</span>
+      <div class="track" id="seek"><div class="fill" id="fill"></div></div>
+      <span class="time" id="total">0:00</span>
+    </div>
+    <div class="vol">
+      <svg class="ico" style="width:16px;height:16px;color:var(--dim)"><use href="#i-vol"/></svg>
+      <input type="range" id="vol" min="0" max="100" value="80">
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+const TRACKS = [{"id":"2075492784","title":"cachalot #2016 [prod. onda andar]","genre":"2016","duration":121,"plays":16241863,"likes":210146,"created":"2025-04-10","permalink":"https://soundcloud.com/onda_andar/cachalot","file":"tracks/2075492784.mp3","bytes":1449906},{"id":"2181149791","title":"type london [prod. UCV]","genre":"","duration":104,"plays":13208135,"likes":171599,"created":"2025-10-02","permalink":"https://soundcloud.com/onda_andar/type-london","file":"tracks/2181149791.mp3","bytes":1243947},{"id":"2191976987","title":"red weather [prod. onda andar]","genre":"Ambient","duration":104,"plays":9273081,"likes":127607,"created":"2025-10-16","permalink":"https://soundcloud.com/onda_andar/red-weather-prod-onda-andar","file":"tracks/2191976987.mp3","bytes":1249597},{"id":"2265367802","title":"sleep mode [prod. cry 4 me]","genre":"Drum \u0026 Bass","duration":173,"plays":8766945,"likes":138207,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/sleep-mode-prod-cry-4-me-2","file":"tracks/2265367802.mp3","bytes":2077153},{"id":"1605972165","title":"FlowerTouch;)))RabbitHoleCasino#2016 + cowboyclick [prod. 444jet]","genre":"2016","duration":152,"plays":8055023,"likes":102720,"created":"2023-09-01","permalink":"https://soundcloud.com/onda_andar/flowertouchrabbitholecasino2016-cowboyclick-prod-444jet","file":"tracks/1605972165.mp3","bytes":1820773},{"id":"1687243698","title":"+ cowboyclicker ThePolePositionClub [prod. onda andar]","genre":"2016","duration":122,"plays":5828560,"likes":75403,"created":"2023-12-10","permalink":"https://soundcloud.com/onda_andar/cowboyclicker-thepolepositionclub-prod-onda-andar","file":"tracks/1687243698.mp3","bytes":1467795},{"id":"2402609709","title":"one way ticket","genre":"Hip-hop \u0026 Rap","duration":140,"plays":4120340,"likes":90229,"created":"2026-09-17","permalink":"https://soundcloud.com/onda_andar/one-way-ticket-1","file":"tracks/2402609709.mp3","bytes":1685303},{"id":"2324995076","title":"Ночное кафе [prod. onda andar]","genre":"Ambient","duration":150,"plays":3870063,"likes":61871,"created":"2026-05-21","permalink":"https://soundcloud.com/onda_andar/nochnoe-kafe-prod-onda-andar","file":"tracks/2324995076.mp3","bytes":1798201},{"id":"2265367781","title":"credits song","genre":"Drum \u0026 Bass","duration":137,"plays":3561983,"likes":61454,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/credits-song-14","file":"tracks/2265367781.mp3","bytes":1647371},{"id":"2265367808","title":"XS  [prod. cry 4 me]","genre":"Drum \u0026 Bass","duration":131,"plays":3444822,"likes":53036,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/xs-prod-cry-4-me-4","file":"tracks/2265367808.mp3","bytes":1570893},{"id":"2157146685","title":"Analog Angels","genre":"2016","duration":122,"plays":3432823,"likes":45876,"created":"2025-08-21","permalink":"https://soundcloud.com/onda_andar/analog-angels","file":"tracks/2157146685.mp3","bytes":1461171},{"id":"2265367784","title":"С888ОН [prod. cry 4 me]","genre":"Drum \u0026 Bass","duration":127,"plays":3154481,"likes":47834,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/s888on-prod-cry-4-me-8","file":"tracks/2265367784.mp3","bytes":1521393},{"id":"2131737195","title":"RANE [prod. onda andar]","genre":"2016","duration":168,"plays":3057226,"likes":45017,"created":"2025-07-17","permalink":"https://soundcloud.com/onda_andar/rane2016","file":"tracks/2131737195.mp3","bytes":2019470},{"id":"2265367796","title":"de_survivor","genre":"Drum \u0026 Bass","duration":196,"plays":2865129,"likes":45539,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/de_survivor-9","file":"tracks/2265367796.mp3","bytes":2353617},{"id":"2001598207","title":"stay_bottom #2016 [prod. onda andar]","genre":"2016","duration":117,"plays":2633191,"likes":32862,"created":"2025-01-05","permalink":"https://soundcloud.com/onda_andar/stay_bottom-2016-prod-onda-andar","file":"tracks/2001598207.mp3","bytes":1407591},{"id":"2035695232","title":"de_survivor [prod. onda andar]","genre":"2016","duration":194,"plays":2618210,"likes":34622,"created":"2025-02-16","permalink":"https://soundcloud.com/onda_andar/de_survivor","file":"tracks/2035695232.mp3","bytes":2329812},{"id":"2045791204","title":"warzone [prod. onda andar]","genre":"2016","duration":81,"plays":2159685,"likes":25621,"created":"2025-03-03","permalink":"https://soundcloud.com/onda_andar/warzone","file":"tracks/2045791204.mp3","bytes":967784},{"id":"2265367799","title":"KIDSCRY2DAY","genre":"Drum \u0026 Bass","duration":135,"plays":2066678,"likes":29218,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/kidscry2day-1","file":"tracks/2265367799.mp3","bytes":1621039},{"id":"2265367817","title":"herons [prod. 1deep \u0026 babyslike]","genre":"Drum \u0026 Bass","duration":161,"plays":2016317,"likes":27300,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/herons-prod-1deep-babyslike-3","file":"tracks/2265367817.mp3","bytes":1931708},{"id":"1941827659","title":"One Star #2016","genre":"2016","duration":97,"plays":1783470,"likes":24036,"created":"2024-10-25","permalink":"https://soundcloud.com/onda_andar/one-star-2016","file":"tracks/1941827659.mp3","bytes":1166825},{"id":"1925343821","title":"+ elox1m PAGER =( #2016 [prod. @djcomerz]","genre":"2016","duration":119,"plays":1670288,"likes":19388,"created":"2024-09-28","permalink":"https://soundcloud.com/onda_andar/elox1m-pager-2016-prod-djcomerz","file":"tracks/1925343821.mp3","bytes":1423897},{"id":"1764026607","title":"PSP/СОН [prod. onda andar]","genre":"2016","duration":111,"plays":1661296,"likes":20305,"created":"2024-03-03","permalink":"https://soundcloud.com/onda_andar/pspson-prod-onda-andar","file":"tracks/1764026607.mp3","bytes":1337393},{"id":"2265367820","title":"suomi mania [prod. cry 4 me]","genre":"Drum \u0026 Bass","duration":119,"plays":1650471,"likes":22578,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/suomi-mania-prod-cry-4-me-11","file":"tracks/2265367820.mp3","bytes":1431720},{"id":"2265367814","title":"under armour [prod. dj330]","genre":"Drum \u0026 Bass","duration":130,"plays":1647515,"likes":23955,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/under-armour-prod-dj330-6","file":"tracks/2265367814.mp3","bytes":1558046},{"id":"1871834616","title":"Coraline #pharaohseason #2016 [prod. ptrckparker]","genre":"2016","duration":108,"plays":1610410,"likes":18835,"created":"2024-07-15","permalink":"https://soundcloud.com/onda_andar/coraline-pharaohseason-2016-prod-ptrckparker","file":"tracks/1871834616.mp3","bytes":1297576},{"id":"2265367805","title":"wata wata","genre":"Drum \u0026 Bass","duration":134,"plays":1603615,"likes":21984,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/wata-wata-13","file":"tracks/2265367805.mp3","bytes":1608811},{"id":"2016284683","title":"MyNokia Tool 1 [prod. onda andar]","genre":"2016","duration":144,"plays":1573647,"likes":20841,"created":"2025-01-23","permalink":"https://soundcloud.com/onda_andar/mynokia-tool-1-prod-onda-andar","file":"tracks/2016284683.mp3","bytes":1729208},{"id":"1852735119","title":"AMEN 98 #pharaohseason #2016 [prod ptrckparker, @djcomerz]","genre":"2016","duration":122,"plays":1543176,"likes":17585,"created":"2024-06-20","permalink":"https://soundcloud.com/onda_andar/amen-98-pharaohseason-2016-prod-ptrckparker-djcomerz","file":"tracks/1852735119.mp3","bytes":1469680},{"id":"2089363383","title":"linux champion [prod. onda andar]","genre":"2016","duration":140,"plays":1400202,"likes":17837,"created":"2025-05-03","permalink":"https://soundcloud.com/onda_andar/linux-champion","file":"tracks/2089363383.mp3","bytes":1684382},{"id":"1445181835","title":"ШИПЫ + @russianmafiaextra - feel my swag {course if u can} #2016 [prod. swaggaholix]","genre":"Hip-hop \u0026 Rap","duration":132,"plays":1346349,"likes":16320,"created":"2023-02-12","permalink":"https://soundcloud.com/onda_andar/shipy-russianmafiaextra-feel-my-swag-course-if-u-can-2016-prod-swaggaholix","file":"tracks/1445181835.mp3","bytes":1585777},{"id":"2265367790","title":"online pirate station XD","genre":"Drum \u0026 Bass","duration":122,"plays":1343301,"likes":19159,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/online-pirate-station-xd-12","file":"tracks/2265367790.mp3","bytes":1465257},{"id":"1910891843","title":"clouds as guardians + coraline03 [prod. onda andar]","genre":"2016","duration":143,"plays":1318577,"likes":15050,"created":"2024-09-05","permalink":"https://soundcloud.com/onda_andar/clouds-as-guardians-codenamecoroline-prod-onda-andar","file":"tracks/1910891843.mp3","bytes":1720449},{"id":"1728161262","title":"+ cowboyclicker Игрушки [prod. onda andar]","genre":"2016","duration":106,"plays":1259741,"likes":14954,"created":"2024-01-26","permalink":"https://soundcloud.com/onda_andar/cowboyclicker-igrushki","file":"tracks/1728161262.mp3","bytes":1277239},{"id":"2099715849","title":"Ericsson #2016 [prod. onda andar]","genre":"2016","duration":126,"plays":1166128,"likes":15470,"created":"2025-05-21","permalink":"https://soundcloud.com/onda_andar/ericsson","file":"tracks/2099715849.mp3","bytes":1507898},{"id":"1740281232","title":"halls of the dead #2016 [prod. onda andar]","genre":"2016","duration":128,"plays":1159064,"likes":14064,"created":"2024-02-07","permalink":"https://soundcloud.com/onda_andar/halls-of-the-dead-2016-prod-onda-andar","file":"tracks/1740281232.mp3","bytes":1532671},{"id":"2208137852","title":"330 [prod. UCV + nosleep]","genre":"Hip-hop \u0026 Rap","duration":127,"plays":1124245,"likes":14278,"created":"2025-11-06","permalink":"https://soundcloud.com/onda_andar/330-prod-ucv-nosleep","file":"tracks/2208137852.mp3","bytes":1525445},{"id":"1767661932","title":"RailNoWay [prod. onda andar]","genre":"2016","duration":118,"plays":1107442,"likes":13706,"created":"2024-03-07","permalink":"https://soundcloud.com/onda_andar/railnoway","file":"tracks/1767661932.mp3","bytes":1419495},{"id":"2265367811","title":"holodno333","genre":"Drum \u0026 Bass","duration":111,"plays":1037094,"likes":12736,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/holodno333-7","file":"tracks/2265367811.mp3","bytes":1330765},{"id":"1707387852","title":"Gravity gun test drive #2016","genre":"2016","duration":142,"plays":1008465,"likes":13284,"created":"2024-01-03","permalink":"https://soundcloud.com/onda_andar/gravity-gun-test-drive-2016","file":"tracks/1707387852.mp3","bytes":1705692},{"id":"2265367793","title":"dont wake up =(","genre":"Drum \u0026 Bass","duration":142,"plays":1000636,"likes":15023,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/dont-wake-up-10","file":"tracks/2265367793.mp3","bytes":1708501},{"id":"1962799575","title":"Музыка маяка #2016","genre":"2016","duration":124,"plays":995521,"likes":12891,"created":"2024-11-20","permalink":"https://soundcloud.com/onda_andar/muzyka-mayaka-2016","file":"tracks/1962799575.mp3","bytes":1485335},{"id":"2402609715","title":"badger","genre":"Hip-hop \u0026 Rap","duration":194,"plays":991724,"likes":20814,"created":"2026-09-17","permalink":"https://soundcloud.com/onda_andar/badger-2","file":"tracks/2402609715.mp3","bytes":2326340},{"id":"1659213339","title":"G++ 2016","genre":"2016","duration":91,"plays":989530,"likes":10179,"created":"2023-11-08","permalink":"https://soundcloud.com/onda_andar/g-2016","file":"tracks/1659213339.mp3","bytes":1096915},{"id":"2265367787","title":"prop hunt [prod. ptrckparker]","genre":"Drum \u0026 Bass","duration":99,"plays":987153,"likes":11737,"created":"2026-02-12","permalink":"https://soundcloud.com/onda_andar/prop-hunt-prod-ptrckparker-5","file":"tracks/2265367787.mp3","bytes":1190977},{"id":"1885716042","title":"(DE+) DeadEndPlus [prod. pipe bomb]","genre":"2016","duration":78,"plays":971975,"likes":10376,"created":"2024-07-31","permalink":"https://soundcloud.com/onda_andar/de-deadendplus-prod-pipe-bomb","file":"tracks/1885716042.mp3","bytes":937699},{"id":"1849022274","title":"Низко #pharaohseason #2016 [prod. @ptrckparker]","genre":"2016","duration":81,"plays":879783,"likes":10448,"created":"2024-06-16","permalink":"https://soundcloud.com/onda_andar/nizko-pharaohseason-2016-prod-ptrckparker","file":"tracks/1849022274.mp3","bytes":978199},{"id":"1878035400","title":"Интернет человек  #2016 [prod. onda andar]","genre":"2016","duration":153,"plays":879495,"likes":11905,"created":"2024-07-22","permalink":"https://soundcloud.com/onda_andar/internet-chelovek-2016-prod-onda-andar","file":"tracks/1878035400.mp3","bytes":1834901},{"id":"1893859488","title":"Chrome Angel #2016 [prod. bs5uk]","genre":"2016","duration":114,"plays":766026,"likes":9415,"created":"2024-08-10","permalink":"https://soundcloud.com/onda_andar/chrome-angel-2016","file":"tracks/1893859488.mp3","bytes":1367463},{"id":"2402609712","title":"green lights","genre":"Hip-hop \u0026 Rap","duration":116,"plays":760645,"likes":14878,"created":"2026-09-17","permalink":"https://soundcloud.com/onda_andar/green-lights-3","file":"tracks/2402609712.mp3","bytes":1397850},{"id":"1795569049","title":"Sag Mama #2016 [prod.onda andar]","genre":"2016","duration":102,"plays":757676,"likes":9197,"created":"2024-04-08","permalink":"https://soundcloud.com/onda_andar/sag-mama-2016-prodonda-andar","file":"tracks/1795569049.mp3","bytes":1225461},{"id":"2055643928","title":"+ triplesixdelete blackout [prod. onda andar]","genre":"2016","duration":163,"plays":756453,"likes":9922,"created":"2025-03-16","permalink":"https://soundcloud.com/onda_andar/blackout","file":"tracks/2055643928.mp3","bytes":1959306},{"id":"1719814326","title":"MOV000 #2016","genre":"2016","duration":99,"plays":725487,"likes":8590,"created":"2024-01-17","permalink":"https://soundcloud.com/onda_andar/mov000-2016","file":"tracks/1719814326.mp3","bytes":1185944},{"id":"1514928049","title":"SpikesOnMyFace///J@bbax*The*xHutt\\\\\\THODLEGENDS [prod. Onda Andar]","genre":"2016","duration":61,"plays":678818,"likes":6770,"created":"2023-05-15","permalink":"https://soundcloud.com/onda_andar/spikesonmyfacejbbaxthexhuttthodlegends-prod-onda-andar","file":"tracks/1514928049.mp3","bytes":734916},{"id":"1675043250","title":"L+R [prod. weikoo]","genre":"2016","duration":110,"plays":675123,"likes":8755,"created":"2023-11-26","permalink":"https://soundcloud.com/onda_andar/lr-prod-weikoo","file":"tracks/1675043250.mp3","bytes":1320115},{"id":"1822689840","title":"ATHF 2x2 SERIES FREESTYLE #2016","genre":"2016","duration":102,"plays":546395,"likes":6622,"created":"2024-05-15","permalink":"https://soundcloud.com/onda_andar/athf-2x2-series-freestyle-2016","file":"tracks/1822689840.mp3","bytes":1228909},{"id":"1698687633","title":"death of the lord","genre":"","duration":113,"plays":534114,"likes":7342,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/death-of-the-lord","file":"tracks/1698687633.mp3","bytes":1358044},{"id":"1948187987","title":"7 [prod. ketämiine]","genre":"2016","duration":138,"plays":506722,"likes":5945,"created":"2024-11-02","permalink":"https://soundcloud.com/onda_andar/7-prod-ketamiine","file":"tracks/1948187987.mp3","bytes":1655864},{"id":"1669782516","title":"SunsetPrincess240 [prod. onda andar]","genre":"2016","duration":92,"plays":484136,"likes":5935,"created":"2023-11-20","permalink":"https://soundcloud.com/onda_andar/sunsetprincess240-prod-onda-andar","file":"tracks/1669782516.mp3","bytes":1103212},{"id":"1504143367","title":"♱hey_Lxke_Me{♱ooMUCHbloodONmyHands}[prod. onda andar]","genre":"Ambient","duration":90,"plays":479195,"likes":5241,"created":"2023-05-01","permalink":"https://soundcloud.com/onda_andar/hey_lxke_meoomuchbloodonmyheandsprod-onda-andar","file":"tracks/1504143367.mp3","bytes":1086045},{"id":"1617807558","title":"+ cowboyclicker ⚜Waterfall⚜ #2016 [prod. @kyszenn]","genre":"2016","duration":133,"plays":462397,"likes":5886,"created":"2023-09-16","permalink":"https://soundcloud.com/onda_andar/cowboyclick-waterfall-prod-kyszenn","file":"tracks/1617807558.mp3","bytes":1591038},{"id":"1698687522","title":"FIRE","genre":"","duration":74,"plays":461122,"likes":6236,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/fire","file":"tracks/1698687522.mp3","bytes":892215},{"id":"1866186369","title":"Секрет фирмы #pharaohseason #2016 [prod. ptrckparker]","genre":"#pharaohseason","duration":90,"plays":424368,"likes":5499,"created":"2024-07-08","permalink":"https://soundcloud.com/onda_andar/sekret-firmy-pharaohseason-2016-prod-ptrckparker","file":"tracks/1866186369.mp3","bytes":1077894},{"id":"1845575697","title":"NEON|ФАРАОН #pharaohseason #2016 [prod. @ptrckparker]","genre":"2016","duration":108,"plays":416686,"likes":4815,"created":"2024-06-12","permalink":"https://soundcloud.com/onda_andar/neonfaraon_pharaohseason","file":"tracks/1845575697.mp3","bytes":1295129},{"id":"1698687480","title":"Bro ++ [prod. ketämiine]","genre":"","duration":67,"plays":412235,"likes":4901,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/bro","file":"tracks/1698687480.mp3","bytes":802610},{"id":"1859044248","title":"Привидение краш тест #pharaohseason #2016 [prod. @djcomerz]","genre":"2016","duration":95,"plays":411491,"likes":4820,"created":"2024-06-29","permalink":"https://soundcloud.com/onda_andar/prividenie-krash-test-prod-djcomerz","file":"tracks/1859044248.mp3","bytes":1143421},{"id":"1747669338","title":"Panasonic SDR [prod. onda andar]","genre":"2016","duration":97,"plays":407479,"likes":5197,"created":"2024-02-15","permalink":"https://soundcloud.com/onda_andar/panasonic-sdr","file":"tracks/1747669338.mp3","bytes":1160887},{"id":"1638220605","title":"+ @фортуна {Замки}СмотрятНаМеня [prod. 444jet]","genre":"2016","duration":116,"plays":387107,"likes":4871,"created":"2023-10-12","permalink":"https://soundcloud.com/onda_andar/fortuna-zamkismotryatnamenya-prod-444jet","file":"tracks/1638220605.mp3","bytes":1396365},{"id":"1682103618","title":"ReddFilterOn [prod. onda andar]","genre":"2016","duration":64,"plays":357621,"likes":4600,"created":"2023-12-04","permalink":"https://soundcloud.com/onda_andar/reddfilteron-prod-ondar-andar","file":"tracks/1682103618.mp3","bytes":769676},{"id":"1855732770","title":"Wings #pharaohseason #2016 [prod ptrckparker]","genre":"2016","duration":103,"plays":320667,"likes":3935,"created":"2024-06-24","permalink":"https://soundcloud.com/onda_andar/wings-pharaohseason-2016-prod-ptrckparker","file":"tracks/1855732770.mp3","bytes":1231744},{"id":"1633819620","title":"Raid_Shadow_HODMembers [prod. YukiOnline]","genre":"2016","duration":73,"plays":314036,"likes":3927,"created":"2023-10-06","permalink":"https://soundcloud.com/onda_andar/raid_shadow_hodmembers-prod-yukionline","file":"tracks/1633819620.mp3","bytes":878460},{"id":"1601031690","title":"8BallPullDeath+RedBull #2016 [prod. onda andar]","genre":"2016","duration":88,"plays":291594,"likes":3530,"created":"2023-08-25","permalink":"https://soundcloud.com/onda_andar/8ballpulldeathredbull-prod-onda-andar","file":"tracks/1601031690.mp3","bytes":1057770},{"id":"1698687642","title":"WaKeUp=)))))","genre":"","duration":104,"plays":278300,"likes":4150,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/wakeup","file":"tracks/1698687642.mp3","bytes":1247071},{"id":"1665276165","title":"Stranger #2016 [prod. onda andar]","genre":"2016","duration":91,"plays":239920,"likes":3177,"created":"2023-11-15","permalink":"https://soundcloud.com/onda_andar/stranger-2016-prod-onda-andar","file":"tracks/1665276165.mp3","bytes":1089417},{"id":"1698687516","title":"+ ptrckparker Kings day++Devils night #freeptrck","genre":"","duration":96,"plays":235355,"likes":3060,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/kings-day-devils-night","file":"tracks/1698687516.mp3","bytes":1148677},{"id":"1698687702","title":"Empire of the sadness [prod.volatile]","genre":"","duration":89,"plays":218539,"likes":2755,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/empire-of-the-sadness-prod","file":"tracks/1698687702.mp3","bytes":1065284},{"id":"1698687573","title":"+ @finalbossfight Castle Mirror [prod. ketämiine]","genre":"","duration":141,"plays":206926,"likes":2772,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/castle-mirror-finalbossfight","file":"tracks/1698687573.mp3","bytes":1693540},{"id":"1465935430","title":"ШИПЫ DOWNHEAD RACING #2016 [prod. tensei]","genre":"Hip-hop \u0026 Rap","duration":81,"plays":202025,"likes":2793,"created":"2023-03-10","permalink":"https://soundcloud.com/onda_andar/shipy-downhead-racing-2016-prod-tensei","file":"tracks/1465935430.mp3","bytes":973798},{"id":"1520062078","title":"#2016GreenWorld*DAMAGE [prod.narcix]","genre":"2016","duration":118,"plays":197093,"likes":2741,"created":"2023-05-22","permalink":"https://soundcloud.com/onda_andar/2016greenworlddamage-prodnarcix","file":"tracks/1520062078.mp3","bytes":1411353},{"id":"1610098986","title":"☠SAXXoceanTrip☠ /spiderkissmerhtnw\\ #2016 [prod. onda andar]","genre":"2016","duration":80,"plays":173223,"likes":2271,"created":"2023-09-06","permalink":"https://soundcloud.com/onda_andar/saxxoceantrip-spiderkissmerhtnw-2016-prod-onda-andar","file":"tracks/1610098986.mp3","bytes":961611},{"id":"1698687657","title":"GAMECRASH [prod.volatile]","genre":"","duration":71,"plays":155568,"likes":1966,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/gamecrash-prod-volatile","file":"tracks/1698687657.mp3","bytes":856187},{"id":"1395866551","title":"⚜️spike\u0026head W@lk Street! Online⚜️ [prod. ptrck]","genre":"Hip-hop \u0026 Rap","duration":108,"plays":150881,"likes":2318,"created":"2022-12-04","permalink":"https://soundcloud.com/onda_andar/spikehead-wlk-street-online","file":"tracks/1395866551.mp3","bytes":1291357},{"id":"1698687555","title":"Gothic da Crown","genre":"","duration":99,"plays":147516,"likes":1674,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/gothic-da-crown","file":"tracks/1698687555.mp3","bytes":1186574},{"id":"1698687444","title":"WrmsRMGDN","genre":"","duration":130,"plays":144010,"likes":1987,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/wrmsrmgdn","file":"tracks/1698687444.mp3","bytes":1558343},{"id":"1698687456","title":"Tekken 6 PSP","genre":"","duration":82,"plays":143210,"likes":1949,"created":"2023-12-24","permalink":"https://soundcloud.com/onda_andar/tekken-6-psp","file":"tracks/1698687456.mp3","bytes":989399},{"id":"1676606013","title":"+ GRHooD Sever111 [prod. volatile]","genre":"2016","duration":143,"plays":129278,"likes":1592,"created":"2023-11-28","permalink":"https://soundcloud.com/onda_andar/grhood-sever111-prod-volatile","file":"tracks/1676606013.mp3","bytes":1722939},{"id":"1345050694","title":"thotdplaythrought#2016 [prod. ptrck]","genre":"Hip-hop \u0026 Rap","duration":60,"plays":119366,"likes":1903,"created":"2022-09-16","permalink":"https://soundcloud.com/onda_andar/thotdplaythrought2016-prod-ptrck","file":"tracks/1345050694.mp3","bytes":723287},{"id":"1576827879","title":"+ @finalbossfight {#2016} Reload :* dirty shoes on me [prod.volatile]","genre":"2016","duration":119,"plays":116591,"likes":1673,"created":"2023-07-28","permalink":"https://soundcloud.com/onda_andar/2016-reload-dirty-shoes-on-me-finalbossfight-prodvolatile","file":"tracks/1576827879.mp3","bytes":1424865},{"id":"1346087083","title":"Type-0 FindMeIfYouCan [prod. ptrck]","genre":"Hip-hop \u0026 Rap","duration":88,"plays":111601,"likes":1733,"created":"2022-09-18","permalink":"https://soundcloud.com/onda_andar/type-0-findmeifyoucan-prod-ptrck","file":"tracks/1346087083.mp3","bytes":1055564},{"id":"1511349823","title":"Full Stock(kiSS_strawberry)#2016 [prod.narcix]","genre":"Dubstep","duration":78,"plays":107825,"likes":1618,"created":"2023-05-10","permalink":"https://soundcloud.com/onda_andar/full-stockkiss_strawberry2016-prodnarcix","file":"tracks/1511349823.mp3","bytes":942413},{"id":"1375095100","title":"☆Amnesia_333☆(Wizard's curse) [prod. ptrck]","genre":"Hip-hop \u0026 Rap","duration":77,"plays":105803,"likes":1597,"created":"2022-11-02","permalink":"https://soundcloud.com/onda_andar/amnesia_333wizards-curse-prod-ptrck","file":"tracks/1375095100.mp3","bytes":919886},{"id":"1476535669","title":"⚜Kill((((Spike))))InMyHead⚜ (DLC) [prod. Onda Andar ]","genre":"Ambient","duration":73,"plays":101997,"likes":1757,"created":"2023-03-24","permalink":"https://soundcloud.com/onda_andar/killspikeinmyhead-dlc-prod-onda-andar","file":"tracks/1476535669.mp3","bytes":873512},{"id":"1550447245","title":"✠Blind✠_DeadHouse7DHorror #2016 [prod. onda andar]","genre":"Hip-hop \u0026 Rap","duration":88,"plays":100238,"likes":1521,"created":"2023-06-26","permalink":"https://soundcloud.com/onda_andar/blind_deadhouse7dhorror-2016-prod-onda-andar","file":"tracks/1550447245.mp3","bytes":1061901},{"id":"1357155526","title":"🩸HoesWannaDrinkMaBlood🩸#2016world [prod. ptrck]","genre":"Hip-hop \u0026 Rap","duration":82,"plays":96534,"likes":1505,"created":"2022-10-05","permalink":"https://soundcloud.com/onda_andar/hoeswannadrinkmablood2016world-prod-ptrck","file":"tracks/1357155526.mp3","bytes":989174},{"id":"1540079080","title":"COnnectRejecTAccept [prod. juicebox]","genre":"Hip-hop \u0026 Rap","duration":85,"plays":94659,"likes":1379,"created":"2023-06-14","permalink":"https://soundcloud.com/onda_andar/connectrejectaccept-prod-juicebox","file":"tracks/1540079080.mp3","bytes":1016068},{"id":"1406127088","title":"{2016} CASH MANIAC [prod. ptrck]","genre":"Hip-hop \u0026 Rap","duration":93,"plays":93203,"likes":1485,"created":"2022-12-19","permalink":"https://soundcloud.com/onda_andar/2016-cash-maniac-prod-ptrck","file":"tracks/1406127088.mp3","bytes":1118882},{"id":"1458152212","title":"{#2016} Dont txuch me / 過去に戻って自殺したい[prod.lunico]","genre":"Ambient","duration":96,"plays":90128,"likes":1589,"created":"2023-02-28","permalink":"https://soundcloud.com/onda_andar/2016-dont-txuch-me-prodlunico","file":"tracks/1458152212.mp3","bytes":1149982},{"id":"1417105585","title":"ШИПЫ - *MxcarenX DxxthFloW* #YOLO;))) [prod.ptrck]","genre":"Hip-hop \u0026 Rap","duration":72,"plays":80973,"likes":1250,"created":"2023-01-05","permalink":"https://soundcloud.com/onda_andar/shipy-mxcarenx-dxxthflow-yolo-prodptrck","file":"tracks/1417105585.mp3","bytes":870372}];
+const audio = document.getElementById('audio');
+const list = document.getElementById('list');
+const $ = id => document.getElementById(id);
+let order = TRACKS.slice();
+let index = -1;
+const icon = n => '<svg class="ico"><use href="#i-' + n + '"/></svg>';
+
+function fmt(s){
+  s = Math.max(0, Math.floor(s||0));
+  const m = Math.floor(s/60), r = s%60;
+  return m + ':' + String(r).padStart(2,'0');
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+const totalSecs = TRACKS.reduce((a,t)=>a+(t.duration||0),0);
+const totalBytes = TRACKS.reduce((a,t)=>a+(t.bytes||0),0);
+$('stCount').textContent = TRACKS.length;
+$('stTime').textContent = Math.floor(totalSecs/3600) + 'h ' + Math.floor((totalSecs%3600)/60) + 'm';
+$('stSize').textContent = (totalBytes/1048576).toFixed(0) + ' MB';
+
+function render(filter){
+  const q = (filter||'').trim().toLowerCase();
+  const rows = order.filter(t => !q ||
+    t.title.toLowerCase().includes(q) ||
+    (t.genre||'').toLowerCase().includes(q));
+  list.innerHTML = '';
+  if(!rows.length){
+    list.innerHTML = '<div class="empty">nothing found</div>';
+    return;
+  }
+  rows.forEach((t) => {
+    const i = order.indexOf(t);
+    const row = document.createElement('div');
+    row.className = 'row' + (i === index ? ' playing' : '');
+    row.innerHTML =
+      '<div class="num">' + String(i+1).padStart(2,'0') + '</div>' +
+      '<div class="tt"><b>' + esc(t.title) + '</b><small>' + esc(t.genre || 'ONDA ANDAR') + '</small></div>' +
+      '<div class="genre">' + esc(t.genre || '—') + '</div>' +
+      '<div class="dur">' + fmt(t.duration) + '</div>' +
+      '<div class="play">' + icon('play') + '</div>';
+    row.onclick = () => playAt(i);
+    list.appendChild(row);
+  });
+}
+
+function playAt(i){
+  if(i < 0 || i >= order.length) return;
+  index = i;
+  const t = order[i];
+  audio.src = t.file;
+  audio.play().catch(()=>{});
+  $('npTitle').textContent = t.title;
+  $('npSub').textContent = (t.genre || 'ONDA ANDAR') + ' · ' + fmt(t.duration);
+  $('total').textContent = fmt(t.duration);
+  $('toggle').innerHTML = icon('pause');
+  render($('search').value);
+  history.replaceState(null, '', '#' + t.id);
+}
+
+function toggle(){
+  if(!audio.src){ playAt(0); return; }
+  if(audio.paused){ audio.play().catch(()=>{}); $('toggle').innerHTML = icon('pause'); }
+  else { audio.pause(); $('toggle').innerHTML = icon('play'); }
+}
+function next(){ playAt(index+1 < order.length ? index+1 : 0); }
+function prev(){ if(audio.currentTime > 3){ audio.currentTime = 0; return; } playAt(index-1 >= 0 ? index-1 : order.length-1); }
+
+$('playAll').onclick = () => playAt(0);
+$('shuffle').onclick = () => {
+  for(let i=order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [order[i],order[j]]=[order[j],order[i]]; }
+  playAt(0);
+};
+$('toggle').onclick = toggle;
+$('next').onclick = next;
+$('prev').onclick = prev;
+$('search').oninput = e => render(e.target.value);
+$('vol').oninput = e => audio.volume = e.target.value/100;
+audio.volume = 0.8;
+
+audio.addEventListener('ended', next);
+audio.addEventListener('timeupdate', () => {
+  const d = audio.duration || 0;
+  $('cur').textContent = fmt(audio.currentTime);
+  $('fill').style.width = d ? (audio.currentTime/d*100) + '%' : '0%';
+  if(d && isFinite(d)) $('total').textContent = fmt(d);
+});
+audio.addEventListener('pause', () => { if(!audio.ended) $('toggle').innerHTML = icon('play'); });
+audio.addEventListener('play', () => { $('toggle').innerHTML = icon('pause'); });
+$('seek').onclick = e => {
+  if(!audio.duration) return;
+  const r = $('seek').getBoundingClientRect();
+  audio.currentTime = Math.max(0, Math.min(1, (e.clientX-r.left)/r.width)) * audio.duration;
+};
+document.addEventListener('keydown', e => {
+  if(e.target.tagName === 'INPUT') return;
+  if(e.code === 'Space'){ e.preventDefault(); toggle(); }
+  if(e.code === 'ArrowRight') next();
+  if(e.code === 'ArrowLeft') prev();
+});
+
+render('');
+const h = location.hash.replace('#','');
+if(h){ const i = order.findIndex(t => t.id === h); if(i >= 0) playAt(i); }
+</script>
+</body>
+</html>
